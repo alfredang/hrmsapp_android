@@ -313,6 +313,7 @@ private fun PayMonthSection(employeeId: String) {
             modifier = Modifier.alpha(if (current != null) 1f else 0.5f),
         ) {
             tiles.chunked(2).forEach { pair ->
+                // No IntrinsicSize row: it measured these cards one line short and clipped the last line (2 Dec 2026).
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     pair.forEach { t -> PayMonthTile(t, loaded = data != null, modifier = Modifier.weight(1f)) }
                 }
@@ -330,7 +331,10 @@ private fun PayMonthTile(t: PayMonthSummary.Tile, loaded: Boolean, modifier: Mod
     Card(
         padding = 14,
         modifier = modifier
-            .semantics(mergeDescendants = true) { contentDescription = "${t.label}: ${t.value}, ${t.hint}" }
+            .semantics(mergeDescendants = true) {
+                contentDescription = "${t.label}: ${t.value}, ${t.hint}" +
+                    (t.balance?.let { ", balance today $it" } ?: "") + (t.working?.let { ", $it" } ?: "")
+            }
             .testTag("records.payMonth.${t.label}"),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -346,6 +350,14 @@ private fun PayMonthTile(t: PayMonthSummary.Tile, loaded: Boolean, modifier: Mod
                 maxLines = 1,
             )
             Text(t.hint, color = Brand.TextSecondary, fontSize = 11.sp, maxLines = 2, minLines = 2)
+            if (t.balance != null) {
+                Box(Modifier.padding(vertical = 4.dp).fillMaxWidth().height(1.dp).background(Brand.TextSecondary.copy(alpha = 0.2f)))
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Balance today", color = Brand.TextSecondary, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    Text(t.balance, color = Brand.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
+                }
+                t.working?.let { Text(it, color = Brand.TextSecondary, fontSize = 11.sp) }
+            }
         }
     }
 }

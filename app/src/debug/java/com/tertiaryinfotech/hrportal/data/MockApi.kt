@@ -123,7 +123,12 @@ object MockApi {
         val mc = if (nov && intern) 2 else 0
         val payback = if (nov && !intern) 1 else 0
         return """{"month":"$m","intern":$intern,"annualLeaveDays":$al,"noPayLeaveDays":$npl,"mcDays":$mc,""" +
-            """"mcPaid":${!intern},"mcLabel":"${if (intern) "No Pay MC" else "Paid MC"}","paybackDays":$payback}"""
+            """"mcPaid":${!intern},"mcLabel":"${if (intern) "No Pay MC" else "Paid MC"}","paybackDays":$payback,""" +
+            """"timeOffDays":${if (nov) 1 else 0},"timeOffHours":${if (nov) 3 else 0},"clockDays":${if (nov && intern) 20 else 0},""" +
+            """"mustClockIn":$intern,"balances":{"annualLeave":${if (intern) 2 else 5.5},"annualLeaveWorking":""" +
+            (if (intern) """{"yearly":7,"months":8,"internship":true,"earned":4,"carriedOver":0,"used":2}"""
+            else """{"yearly":12,"months":10,"internship":false,"earned":10,"carriedOver":2,"used":6.5}""") +
+            ""","noPayLeave":${if (intern) 11 else 12},"noPayLeaveCap":14,"mc":${if (intern) "null" else "9"},"offInLieu":${if (intern) "null" else "1"}}}"""
     }
 
     private const val NPL_STATUS = "{\"cap\":7,\"used\":1,\"pending\":2,\"remaining\":4}"

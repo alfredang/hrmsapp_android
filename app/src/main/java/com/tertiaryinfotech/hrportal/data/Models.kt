@@ -788,17 +788,59 @@ data class PayMonthSummary(
     val timeOffHours: Double? = null,
     val clockDays: Double? = null,
     val mustClockIn: Boolean? = null,
+    /** Balance left today under each leave card, and how it is worked out (web 5d96bbc). Null on an older server. */
+    val balances: Balances? = null,
 ) {
-    /** One card of the "Month for pay" grid; [color] is 0xRRGGBB. */
-    data class Tile(val label: String, val value: String, val hint: String, val color: Long)
+    @Serializable
+    data class Balances(
+        val annualLeave: Double? = null,
+        val annualLeaveWorking: Working? = null,
+        val noPayLeave: Double? = null,
+        val noPayLeaveCap: Double? = null,
+        val mc: Double? = null,
+        val offInLieu: Double? = null,
+    ) {
+        /** Annual leave earned so far: yearly days × completed months ÷ 12, plus carried over, less used. */
+        @Serializable
+        data class Working(
+            val yearly: Double = 0.0,
+            val months: Double = 0.0,
+            val internship: Boolean = false,
+            val earned: Double = 0.0,
+            val carriedOver: Double = 0.0,
+            val used: Double = 0.0,
+        )
+    }
+
+    /** One card of the "Month for pay" grid; [color] is 0xRRGGBB; [balance] / [working] = "Balance today" and how. */
+    data class Tile(
+        val label: String, val value: String, val hint: String, val color: Long,
+        val balance: String? = null, val working: String? = null,
+    )
 
     /** Annual Leave, No Pay Leave, MC, Payback, then Time Off, Clock In/Out: two per row in reading order. */
     val tiles: List<Tile>
         get() = buildList {
-            add(Tile("Annual Leave", days(annualLeaveDays), "Paid", 0xF59E0B))
-            add(Tile("No Pay Leave", days(noPayLeaveDays), "Deducted", 0x64748B))
-            add(Tile(mcLabel.ifBlank { if (mcPaid) "Paid MC" else "No Pay MC" }, days(mcDays), if (mcPaid) "Paid" else "Deducted", 0xEC4899))
-            add(Tile("Payback", days(paybackDays), "Off days worked, added back", 0x10B981))
+            val b = balances
+            val w = b?.annualLeaveWorking
+            add(Tile("Annual Leave", days(annualLeaveDays), "Taken this month (paid)", 0xF59E0B,
+                balance = b?.annualLeave?.let(::days),
+                working = w?.let {
+                    "${number(it.yearly)} × ${number(it.months)} mo${if (it.internship) " of internship" else ""} ÷ 12 = ${days(it.earned)} earned" +
+                        (if (it.carriedOver != 0.0) " + ${days(it.carriedOver)} carried" else "") + " − ${days(it.used)} used" +
+                        (b.offInLieu?.takeIf { o -> o > 0 }?.let { o -> " · plus ${days(o)} Off In Lieu" } ?: "")
+                }))
+            add(Tile("No Pay Leave", days(noPayLeaveDays), "Taken this month (deducted)", 0x64748B,
+                balance = b?.noPayLeave?.let(::days), working = b?.noPayLeaveCap?.let { "${number(it)} a year, not prorated" }))
+            val mcName = mcLabel.ifBlank { if (mcPaid) "Paid MC" else "No Pay MC" }
+            add(
+                if (mcPaid) Tile(mcName, days(mcDays), "Taken this month (paid)", 0xEC4899,
+                    balance = b?.mc?.let(::days), working = b?.mc?.let { "Prorated by months served" })
+                else Tile(mcName, days(mcDays), "Taken this month (deducted)", 0xEC4899,
+                    balance = b?.noPayLeave?.let(::days),
+                    working = b?.noPayLeave?.let { "Interns have no paid MC: it comes out of No Pay Leave" })
+            )
+            add(Tile("Payback", days(paybackDays), "Off days worked this month, added back", 0x10B981))
             if (timeOffDays != null) {
                 val clock = clockDays ?: 0.0
                 add(Tile("Time Off", days(timeOffDays), "${number(timeOffHours ?: 0.0)} h approved", 0x8B5CF6))

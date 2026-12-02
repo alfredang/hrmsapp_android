@@ -4,6 +4,13 @@ All notable changes to Tertiary HRMS (Android) are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com); the app adheres to
 [Semantic Versioning](https://semver.org).
 
+## [1.32] — 2026-12-02 (versionCode 53)
+
+Server: web 5d96bbc (`balances` on `/api/mobile/employees/{id}/pay-month`).
+
+### Added
+- **Balance today on Month for pay** (Alfred, 2 Dec 2026: web parity): under Annual Leave, No Pay Leave and MC, "Balance today" and how it is worked out (annual leave: yearly × months ÷ 12 = earned, + carried, − used, plus Off In Lieu; No Pay Leave: 14 a year, not prorated; MC: prorated by months served, or for interns "Interns have no paid MC: it comes out of No Pay Leave"). Hints now read "Taken this month (paid / deducted)". Older servers show the cards without balances. Mirrors iOS 1.26 build 60. Test `RecordsBalanceTest.payMonthShowsBalancesAndHowTheyAreWorkedOut`.
+
 ## [1.31] — 2026-12-02 (versionCode 52)
 
 Server: web b1b4225 (`timeOffDays`, `timeOffHours`, `clockDays`, `mustClockIn` on `/api/mobile/employees/{id}/pay-month`).

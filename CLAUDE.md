@@ -173,6 +173,9 @@ or company email). Google's account chooser (`prompt=select_account`) picks the 
 button (disabled until an email is typed), the interns hint and "Sign in with a password". Change the login on
 both platforms in the same turn.
 
+## Balance today on Month for pay (1.32, versionCode 53, 2 Dec 2026, iOS 1.26 build 60 parity)
+- `PayMonthSummary.balances` (web 5d96bbc) → each leave tile's `balance` / `working` ("Balance today" and how it is worked out), same text as the web card; hints "Taken this month (paid / deducted)"; no `IntrinsicSize` row (it clipped the last line of a card). Test `payMonthShowsBalancesAndHowTheyAreWorkedOut`.
+
 ## Time Off and Clock In/Out on Month for pay (1.31, versionCode 52, 2 Dec 2026, iOS 1.26 build 59 parity)
 - Team → a person → Month for pay: `PayMonthSummary` decodes optional `timeOffDays` / `timeOffHours` / `clockDays` / `mustClockIn` (web b1b4225) and adds **Time Off** ("N h approved") and **Clock In/Out** ("Days clocked in", or "Not required to clock in") after Payback; an older server keeps four cards. Test `RecordsBalanceTest.payMonthShowsTimeOffAndClockDays`.
 

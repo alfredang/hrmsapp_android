@@ -63,14 +63,32 @@ class RecordsBalanceTest {
         assertEquals("2026-09", p.month)
         assertEquals(
             listOf(
-                listOf("Annual Leave", "2 days", "Paid"),
-                listOf("No Pay Leave", "1.5 days", "Deducted"),
-                listOf("Paid MC", "1 day", "Paid"),
-                listOf("Payback", "0.5 days", "Off days worked, added back"),
+                listOf("Annual Leave", "2 days", "Taken this month (paid)"),
+                listOf("No Pay Leave", "1.5 days", "Taken this month (deducted)"),
+                listOf("Paid MC", "1 day", "Taken this month (paid)"),
+                listOf("Payback", "0.5 days", "Off days worked this month, added back"),
             ),
             p.tiles.map { listOf(it.label, it.value, it.hint) },
         )
         assertEquals(listOf(0xF59E0BL, 0x64748BL, 0xEC4899L, 0x10B981L), p.tiles.map { it.color })
+    }
+
+    /** Balance today under each leave card and how it is worked out (web 5d96bbc). Mirrors iOS testPayMonthShowsBalancesAndHowTheyAreWorkedOut. */
+    @Test fun payMonthShowsBalancesAndHowTheyAreWorkedOut() {
+        val intern = payMonth("""{"month":"2026-11","intern":true,"annualLeaveDays":1,"noPayLeaveDays":0,"mcDays":0,"mcPaid":false,
+            "mcLabel":"No Pay MC","paybackDays":0,"balances":{"annualLeave":2,"annualLeaveWorking":{"yearly":7,"months":8,
+            "internship":true,"earned":4,"carriedOver":0,"used":2},"noPayLeave":11,"noPayLeaveCap":14,"mc":null,"offInLieu":null}}""")
+        assertEquals("2 days", intern.tiles[0].balance)
+        assertEquals("7 × 8 mo of internship ÷ 12 = 4 days earned − 2 days used", intern.tiles[0].working)
+        assertEquals(listOf("11 days", "14 a year, not prorated"), listOf(intern.tiles[1].balance, intern.tiles[1].working))
+        assertEquals(listOf("11 days", "Interns have no paid MC: it comes out of No Pay Leave"), listOf(intern.tiles[2].balance, intern.tiles[2].working))
+        assertEquals(null, intern.tiles[3].balance)
+        val staff = payMonth("""{"month":"2026-11","intern":false,"annualLeaveDays":0,"noPayLeaveDays":0,"mcDays":0,"mcPaid":true,
+            "mcLabel":"Paid MC","paybackDays":0,"balances":{"annualLeave":5.5,"annualLeaveWorking":{"yearly":12,"months":10,
+            "internship":false,"earned":10,"carriedOver":2,"used":6.5},"noPayLeave":14,"noPayLeaveCap":14,"mc":9,"offInLieu":1}}""")
+        assertEquals("12 × 10 mo ÷ 12 = 10 days earned + 2 days carried − 6.5 days used · plus 1 day Off In Lieu", staff.tiles[0].working)
+        assertEquals(listOf("9 days", "Prorated by months served"), listOf(staff.tiles[2].balance, staff.tiles[2].working))
+        assertEquals(null, payMonth("""{"month":"2026-11","paybackDays":0}""").tiles[0].balance)
     }
 
     /** Time Off and Clock In/Out cards (Alfred, 2 Dec 2026; web b1b4225). Mirrors iOS testPayMonthShowsTimeOffAndClockDays. */
@@ -91,7 +109,7 @@ class RecordsBalanceTest {
         val p = payMonth("""{"month":"2026-11","intern":true,"annualLeaveDays":0,"noPayLeaveDays":0,"mcDays":2,
             "mcPaid":false,"mcLabel":"No Pay MC","paybackDays":0,"extra":"ignored"}""")
         assertTrue(p.intern)
-        assertEquals(Triple("No Pay MC", "2 days", "Deducted"), p.tiles[2].let { Triple(it.label, it.value, it.hint) })
+        assertEquals(Triple("No Pay MC", "2 days", "Taken this month (deducted)"), p.tiles[2].let { Triple(it.label, it.value, it.hint) })
         assertEquals("0 days", p.tiles[0].value)
     }
 
