@@ -9,7 +9,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com); the app adheres t
 Server: web 5d96bbc (`balances` on `/api/mobile/employees/{id}/pay-month`).
 
 ### Added
-- **Balance today on Month for pay** (Alfred, 2 Dec 2026: web parity): under Annual Leave, No Pay Leave and MC, "Balance today" and how it is worked out (annual leave: yearly × months ÷ 12 = earned, + carried, − used, plus Off In Lieu; No Pay Leave: 14 a year, not prorated; MC: prorated by months served, or for interns "Interns have no paid MC: it comes out of No Pay Leave"). Hints now read "Taken this month (paid / deducted)". Older servers show the cards without balances. Mirrors iOS 1.26 build 60. Test `RecordsBalanceTest.payMonthShowsBalancesAndHowTheyAreWorkedOut`.
+- **Balance today on Month for pay** (Alfred, 2 Dec 2026: web parity): under Annual Leave, No Pay Leave and MC, "Balance today" and how it is worked out (annual leave: yearly × months ÷ 12 = earned, + carried, − used, plus Off In Lieu; No Pay Leave: 14 a year, not prorated; MC: prorated by months served, or for interns "Interns have no paid MC: it comes out of No Pay Leave"). Hints now read "Taken this month (paid / deducted)". Older servers show the cards without balances. Mirrors iOS 1.26 build 60. Test `RecordsBalanceTest.payMonthShowsBalancesAndHowTheyAreWorkedOut`; checked on the HRMS_QA emulator (debug `MockApi` now serves Time Off, Clock In/Out and balances).
+
+### Play submission
+- Production track, full rollout, committed through the Android Publisher API on 2 Dec 2026 (read back: `1.32 (53)` completed, replacing `1.31 (52)`); subject to Google review. Corporate account confirmed by API (listed on `6132721113732535566`; 403 on the personal account).
 
 ## [1.31] — 2026-12-02 (versionCode 52)
 
