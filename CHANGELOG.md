@@ -4,6 +4,16 @@ All notable changes to Tertiary HRMS (Android) are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com); the app adheres to
 [Semantic Versioning](https://semver.org).
 
+## [1.31] — 2026-12-02 (versionCode 52)
+
+Server: web b1b4225 (`timeOffDays`, `timeOffHours`, `clockDays`, `mustClockIn` on `/api/mobile/employees/{id}/pay-month`).
+
+### Added
+- **Time Off and Clock In/Out on Month for pay** (Alfred, 2 Dec 2026): Team → a person → Month for pay adds Time Off (dates with approved time off, "N h approved") and Clock In/Out (dates clocked in, or "Not required to clock in") after Payback. An older server keeps the four cards. Mirrors iOS 1.26 build 59.
+
+### Play submission
+- Production track, full rollout, committed through the Android Publisher API on 2 Dec 2026 (read back: `1.31 (52)` completed, replacing `1.30 (51)`); subject to Google review. Corporate account confirmed by API (listed on `6132721113732535566` with 17 account-wide permissions; 403 on the personal account).
+
 ## [1.30] — 2026-11-26 (versionCode 51)
 
 Server: web 29dc0a9 (`/api/mobile/employees/{id}/pay-month`; `paybacks` on `/api/mobile/team-calendar`).
