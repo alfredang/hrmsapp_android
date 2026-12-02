@@ -783,25 +783,40 @@ data class PayMonthSummary(
     val mcPaid: Boolean = true,
     val mcLabel: String = "",
     @Serializable(with = FlexNumberSerializer::class) val paybackDays: Double = 0.0,
+    /** Time Off and Clock In/Out (Alfred, 2 Dec 2026; web b1b4225). Null on an older server: four cards. */
+    val timeOffDays: Double? = null,
+    val timeOffHours: Double? = null,
+    val clockDays: Double? = null,
+    val mustClockIn: Boolean? = null,
 ) {
     /** One card of the "Month for pay" grid; [color] is 0xRRGGBB. */
     data class Tile(val label: String, val value: String, val hint: String, val color: Long)
 
-    /** Annual Leave, No Pay Leave, MC, Payback: the 2 × 2 grid in reading order. */
+    /** Annual Leave, No Pay Leave, MC, Payback, then Time Off, Clock In/Out: two per row in reading order. */
     val tiles: List<Tile>
-        get() = listOf(
-            Tile("Annual Leave", days(annualLeaveDays), "Paid", 0xF59E0B),
-            Tile("No Pay Leave", days(noPayLeaveDays), "Deducted", 0x64748B),
-            Tile(mcLabel.ifBlank { if (mcPaid) "Paid MC" else "No Pay MC" }, days(mcDays), if (mcPaid) "Paid" else "Deducted", 0xEC4899),
-            Tile("Payback", days(paybackDays), "Off days worked, added back", 0x10B981),
-        )
+        get() = buildList {
+            add(Tile("Annual Leave", days(annualLeaveDays), "Paid", 0xF59E0B))
+            add(Tile("No Pay Leave", days(noPayLeaveDays), "Deducted", 0x64748B))
+            add(Tile(mcLabel.ifBlank { if (mcPaid) "Paid MC" else "No Pay MC" }, days(mcDays), if (mcPaid) "Paid" else "Deducted", 0xEC4899))
+            add(Tile("Payback", days(paybackDays), "Off days worked, added back", 0x10B981))
+            if (timeOffDays != null) {
+                val clock = clockDays ?: 0.0
+                add(Tile("Time Off", days(timeOffDays), "${number(timeOffHours ?: 0.0)} h approved", 0x8B5CF6))
+                add(Tile("Clock In/Out", days(clock),
+                    if (mustClockIn == true || clock > 0) "Days clocked in" else "Not required to clock in", 0x0EA5E9))
+            }
+        }
 
     companion object {
+        /** "1", "2.5", "0.25", "0": up to 2 decimals, no trailing zeros. */
+        fun number(n: Double): String =
+            // Not BigDecimal.stripTrailingZeros: Android keeps the scale of a zero ("0.00").
+            String.format(java.util.Locale.US, "%.2f", n).trimEnd('0').trimEnd('.')
+                .let { if (it == "-0") "0" else it }
+
         /** "1 day", "2.5 days", "0.25 days", "0 days": up to 2 decimals, no trailing zeros. */
         fun days(n: Double): String {
-            // Not BigDecimal.stripTrailingZeros: Android keeps the scale of a zero ("0.00").
-            val text = String.format(java.util.Locale.US, "%.2f", n).trimEnd('0').trimEnd('.')
-                .let { if (it == "-0") "0" else it }
+            val text = number(n)
             return "$text ${if (text == "1") "day" else "days"}"
         }
     }

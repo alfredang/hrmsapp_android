@@ -307,7 +307,7 @@ private fun PayMonthSection(employeeId: String) {
                     .testTag("records.payMonth.next"),
             )
         }
-        // 2 × 2: Annual Leave, No Pay Leave / MC, Payback. Dimmed while the picked month loads.
+        // Two per row: Annual Leave, No Pay Leave / MC, Payback / Time Off, Clock In/Out. Dimmed while the picked month loads.
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.alpha(if (current != null) 1f else 0.5f),
@@ -321,7 +321,7 @@ private fun PayMonthSection(employeeId: String) {
     }
 }
 
-private val PAY_MONTH_PLACEHOLDERS = listOf("Annual Leave", "No Pay Leave", "MC", "Payback")
+private val PAY_MONTH_PLACEHOLDERS = listOf("Annual Leave", "No Pay Leave", "MC", "Payback", "Time Off", "Clock In/Out")
     .map { PayMonthSummary.Tile(it, "\u2014", " ", 0x6B7280) }
 
 /** One "Month for pay" card: colour key and label, the days, and what it does to the pay. */

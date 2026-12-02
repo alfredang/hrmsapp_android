@@ -73,6 +73,20 @@ class RecordsBalanceTest {
         assertEquals(listOf(0xF59E0BL, 0x64748BL, 0xEC4899L, 0x10B981L), p.tiles.map { it.color })
     }
 
+    /** Time Off and Clock In/Out cards (Alfred, 2 Dec 2026; web b1b4225). Mirrors iOS testPayMonthShowsTimeOffAndClockDays. */
+    @Test fun payMonthShowsTimeOffAndClockDays() {
+        val intern = payMonth("""{"month":"2026-11","intern":true,"annualLeaveDays":0,"noPayLeaveDays":0,"mcDays":0,
+            "mcPaid":false,"mcLabel":"No Pay MC","paybackDays":0,"timeOffDays":1,"timeOffHours":2.5,"clockDays":20,"mustClockIn":true}""")
+        assertEquals(
+            listOf(listOf("Time Off", "1 day", "2.5 h approved"), listOf("Clock In/Out", "20 days", "Days clocked in")),
+            intern.tiles.takeLast(2).map { listOf(it.label, it.value, it.hint) },
+        )
+        val staff = payMonth("""{"month":"2026-11","intern":false,"annualLeaveDays":0,"noPayLeaveDays":0,"mcDays":0,
+            "mcPaid":true,"mcLabel":"Paid MC","paybackDays":0,"timeOffDays":0,"timeOffHours":0,"clockDays":0,"mustClockIn":false}""")
+        assertEquals("Not required to clock in", staff.tiles.last().hint)
+        assertEquals(4, payMonth("""{"month":"2026-11","paybackDays":0}""").tiles.size)
+    }
+
     @Test fun payMonthInternMcIsNoPayAndDeducted() {
         val p = payMonth("""{"month":"2026-11","intern":true,"annualLeaveDays":0,"noPayLeaveDays":0,"mcDays":2,
             "mcPaid":false,"mcLabel":"No Pay MC","paybackDays":0,"extra":"ignored"}""")
