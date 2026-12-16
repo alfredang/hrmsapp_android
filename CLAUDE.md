@@ -173,6 +173,11 @@ or company email). Google's account chooser (`prompt=select_account`) picks the 
 button (disabled until an email is typed), the interns hint and "Sign in with a password". Change the login on
 both platforms in the same turn.
 
+## Probation and CCP (1.33, 16 Dec 2026)
+- Web `src/lib/probation.ts`: the server sends `probation {applies, phase, restricted, start, end, daysLeft, label, detail, decidedAt, decidedBy, canDecide}` and `ccp {ccp, phase, start, end, label, detail}` on `/api/mobile/profile` (`employee`) and `/api/mobile/employees` rows (admins; null otherwise). `data/Probation.kt` holds the models and the pure rules (`Probation.shown` / `tone` / `teamTag`, `Ccp.teamTag`, `ProbationResponse.showsCard`); never work a phase or a date out in the app. Test `ProbationTest`.
+- My Profile: Probation and CCP sections (`ProbationBlock`, `CcpBlock` in `ui/screens/ProbationViews.kt`). Team rows: `Employee.tags`. Team → a person: `ProbationCcpCard` over `GET/POST {action: pass|fail}/PATCH {ccp} /api/employees/{id}/probation`; Pass / Fail and the CCP switch only for primary role ADMIN (`LeaveRules.isAdmin`; the server refuses HR and managers), Fail behind a confirmation because it terminates the account. Hidden when the call fails (older server, 403) or `showsCard` is false.
+- Apply leave: `probation.restricted` on the profile shows `ProbationText.BEFORE_SUBMIT`; `HrmsApi.applyLeave` returns `ApplyLeaveResult` (`convertedToNpl`, `onProbation`, `notice`) and the done dialog shows the notice. Debug preview: `touch files/on_probation` (staff preview).
+
 ## Balance today on Month for pay (1.32, versionCode 53, 2 Dec 2026, iOS 1.26 build 60 parity)
 - `PayMonthSummary.balances` (web 5d96bbc) → each leave tile's `balance` / `working` ("Balance today" and how it is worked out), same text as the web card; hints "Taken this month (paid / deducted)"; no `IntrinsicSize` row (it clipped the last line of a card). Test `payMonthShowsBalancesAndHowTheyAreWorkedOut`.
 

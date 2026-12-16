@@ -51,6 +51,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.tertiaryinfotech.hrportal.data.BankDirection
 import com.tertiaryinfotech.hrportal.data.CpfSubmissions
+import com.tertiaryinfotech.hrportal.data.LeaveRules
 import com.tertiaryinfotech.hrportal.data.MainTabs
 import com.tertiaryinfotech.hrportal.push.Push
 import com.tertiaryinfotech.hrportal.push.routeForLink
@@ -246,7 +247,8 @@ fun MainScaffold(auth: AuthViewModel) {
             }
 
             composable("team_records/{id}") { e ->
-                EmployeeRecordsScreen(e.arguments?.getString("id").orEmpty(), nav)
+                // Pass / Fail probation and the CCP switch are for role ADMIN only (the server refuses HR and managers).
+                EmployeeRecordsScreen(e.arguments?.getString("id").orEmpty(), nav, isAdmin = LeaveRules.isAdmin(auth.user?.roles, auth.user?.role))
             }
             composable("team_records_clock/{id}") { e ->
                 RecordsClockScreen(e.arguments?.getString("id").orEmpty())

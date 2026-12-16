@@ -128,6 +128,18 @@ interface HrmsApiService {
     @GET("api/mobile/employees/{id}/pay-month")
     suspend fun payMonth(@Path("id") id: String, @Query("month") month: String): Response<PayMonthSummary>
 
+    /** Probation and CCP for one person (web 16 Dec 2026): the person themselves or an admin; 404 on an older server. */
+    @GET("api/employees/{id}/probation")
+    suspend fun probation(@Path("id") id: String): Response<ProbationResponse>
+
+    /** Admins (role ADMIN) only: pass or fail the probation. Fail terminates the account. */
+    @POST("api/employees/{id}/probation")
+    suspend fun decideProbation(@Path("id") id: String, @Body body: ProbationDecisionBody): Response<ProbationResponse>
+
+    /** Admins only: tick or untick the Career Conversion Programme. */
+    @PATCH("api/employees/{id}/probation")
+    suspend fun setCcp(@Path("id") id: String, @Body body: CcpBody): Response<ProbationResponse>
+
     @GET("api/mobile/expenses")
     suspend fun expenses(): Response<ExpensesResponse>
 

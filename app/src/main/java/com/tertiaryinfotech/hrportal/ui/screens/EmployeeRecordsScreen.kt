@@ -168,7 +168,7 @@ private fun RecordsLoader(employeeId: String, content: @Composable (EmployeeReco
  * enforced server-side (403 unless approver or self). Mirrors iOS `EmployeeRecordsView`.
  */
 @Composable
-fun EmployeeRecordsScreen(employeeId: String, nav: NavController) {
+fun EmployeeRecordsScreen(employeeId: String, nav: NavController, isAdmin: Boolean = false) {
     RecordsLoader(employeeId) { data, load, scope ->
         val e = data.employee
         RefreshableColumn(scope, load, Arrangement.spacedBy(14.dp)) {
@@ -187,6 +187,10 @@ fun EmployeeRecordsScreen(employeeId: String, nav: NavController) {
                     )
                 }
             }
+
+            // Probation and CCP (Alfred, 16 Dec 2026): status, dates, and for an admin Pass / Fail and the CCP
+            // switch. Hidden for interns and on an older server.
+            ProbationCcpCard(employeeId, canAct = isAdmin)
 
             // The month's Annual Leave, No Pay Leave, MC and Payback, with a month filter, for working out
             // the pay (Alfred, 26 Nov 2026). Hidden on an older server without the endpoint.

@@ -127,6 +127,13 @@ object LeaveRules {
         (role ?: roles?.firstOrNull() ?: "STAFF").trim().uppercase() in CLOCK_EXEMPT_ROLES
 
     /**
+     * The primary role is ADMIN (the two directors): the only people who may pass or fail a probation or change
+     * the CCP tick (web `session.user.role === "ADMIN"`, 16 Dec 2026). HR and managers approve leave but not this.
+     */
+    fun isAdmin(roles: List<String>?, role: String? = null): Boolean =
+        (role ?: roles?.firstOrNull() ?: "STAFF").trim().uppercase() == "ADMIN"
+
+    /**
      * Accountants without an approver role (web view "accountant"): finance only, no leave, MC or time off
      * (web sidebar `noAccountant`; Alfred, 22 Nov 2026).
      */

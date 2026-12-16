@@ -144,9 +144,9 @@ enum class BannerKind { Error, Info, Success }
 
 /** Inline status banner: tinted fill, coloured stroke, white text (iOS `StatusBanner`). */
 @Composable
-fun StatusBanner(kind: BannerKind, text: String) {
+fun StatusBanner(kind: BannerKind, text: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
     val shape = RoundedCornerShape(Brand.SmallCorner.dp)
-    val (icon, fill, stroke) = when (kind) {
+    val (kindIcon, fill, stroke) = when (kind) {
         BannerKind.Error -> Triple(Icons.Filled.Warning, Brand.Red, Brand.Red)
         BannerKind.Info -> Triple(Icons.Filled.MarkEmailUnread, Brand.Premier, Brand.Accent)
         BannerKind.Success -> Triple(Icons.Filled.CheckCircle, Brand.Green, Brand.Green)
@@ -161,7 +161,7 @@ fun StatusBanner(kind: BannerKind, text: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(icon, contentDescription = null, tint = Brand.TextPrimary, modifier = Modifier.size(18.dp))
+        Icon(icon ?: kindIcon, contentDescription = null, tint = Brand.TextPrimary, modifier = Modifier.size(18.dp))
         Text(text, color = Brand.TextPrimary, fontSize = 13.sp)
     }
 }

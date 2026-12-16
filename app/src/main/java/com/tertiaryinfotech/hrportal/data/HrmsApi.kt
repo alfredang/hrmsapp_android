@@ -76,6 +76,21 @@ object HrmsApi {
     suspend fun employeeRecords(id: String) = unwrap { service.employeeRecords(id) }
     /** Team → person "Month for pay" ([month] = "YYYY-MM"). An older server answers 404: the caller hides the section. */
     suspend fun payMonth(id: String, month: String) = unwrap { service.payMonth(id, month) }
+    // MARK: - Probation and CCP (web 16 Dec 2026)
+
+    /** One person's probation and CCP: the person themselves or an admin. An older server answers 404: hide the card. */
+    suspend fun probation(id: String) = unwrap(defaultError = "Could not load the probation details.") { service.probation(id) }
+
+    /** Admins only. [pass] false fails the probation, which terminates the account. Returns the refreshed record. */
+    suspend fun decideProbation(id: String, pass: Boolean) =
+        unwrap(defaultError = if (pass) "Could not pass the probation." else "Could not fail the probation.") {
+            service.decideProbation(id, ProbationDecisionBody(if (pass) "pass" else "fail"))
+        }
+
+    /** Admins only: tick or untick the Career Conversion Programme. Returns the refreshed record. */
+    suspend fun setCcp(id: String, on: Boolean) =
+        unwrap(defaultError = "Could not update CCP.") { service.setCcp(id, CcpBody(on)) }
+
     suspend fun expenses() = unwrap { service.expenses() }
     suspend fun payslips() = unwrap { service.payslips() }
     /** Admins and accountants only; anyone else gets an [ApiException] with status 403. Each PDF opens with [downloadPdf]. */
@@ -155,9 +170,9 @@ object HrmsApi {
         leaveTypeId: String, startDate: String, endDate: String, dayType: String,
         halfDayPosition: String? = null, reason: String, documentUrl: String? = null,
         documentFileName: String? = null, otDaysUsed: Double? = null, useAdvance: Boolean = false,
-    ) {
+    ): ApplyLeaveResult {
         try {
-            unwrapUnit("Could not submit your leave request.") {
+            val body = unwrap("Could not submit your leave request.") {
                 service.applyLeave(
                     ApplyLeaveBody(
                         leaveTypeId, startDate, endDate, dayType, halfDayPosition, reason,
@@ -165,6 +180,9 @@ object HrmsApi {
                     ),
                 )
             }
+            // The request is in. Its body only adds the "filed as No Pay Leave" flags (web 16 Dec 2026), so a
+            // body that cannot be read is an ordinary success, never a failure.
+            return ApplyLeaveResult.parse(try { body.string() } catch (_: java.io.IOException) { null })
         } catch (e: ApiException) {
             throw leaveFailure(e)
         }

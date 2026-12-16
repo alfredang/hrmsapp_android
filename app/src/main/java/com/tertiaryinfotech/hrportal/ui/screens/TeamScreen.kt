@@ -43,7 +43,9 @@ import com.tertiaryinfotech.hrportal.ui.components.Card
 import com.tertiaryinfotech.hrportal.ui.components.EmptyHint
 import com.tertiaryinfotech.hrportal.ui.components.FilterTabs
 import com.tertiaryinfotech.hrportal.ui.components.InitialsAvatar
+import com.tertiaryinfotech.hrportal.data.ProbationTone
 import com.tertiaryinfotech.hrportal.ui.theme.Brand
+import com.tertiaryinfotech.hrportal.ui.theme.StatusTint
 
 /**
  * Team tab — the company directory, searchable by name, position, department, email and employment type. Approvers see it as two lists,
@@ -140,6 +142,29 @@ private fun EmployeeRow(e: Employee, isAdmin: Boolean, onOpen: () -> Unit) {
                                 .semantics { testTag = "team.type.${e.employeeId.ifEmpty { e.id }}" },
                         ) {
                             Text(type, color = if (part) Brand.Navy else Brand.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        }
+                    }
+                }
+                // "On probation" / "Probation ended" / "CCP" (admins; Alfred, 16 Dec 2026).
+                val tags = e.tags
+                if (tags.isNotEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        tags.forEach { tag ->
+                            val tint = when (tag.tone) {
+                                ProbationTone.AMBER -> StatusTint.Amber
+                                ProbationTone.RED -> StatusTint.Red
+                                ProbationTone.GREEN -> StatusTint.Green
+                                ProbationTone.BLUE -> StatusTint.Blue
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(tint.bg)
+                                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                                    .semantics { testTag = "team.tag.${tag.label}.${e.employeeId.ifEmpty { e.id }}" },
+                            ) {
+                                Text(tag.label, color = tint.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            }
                         }
                     }
                 }

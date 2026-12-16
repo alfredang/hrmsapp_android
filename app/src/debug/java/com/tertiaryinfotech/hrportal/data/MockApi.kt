@@ -22,6 +22,14 @@ import java.io.File
  * Admin also holds TRAINER_ADMIN (Trainers tab). `POST /api/leave` answers like the real server's
  * coded refusals so the No Pay Leave flows can be previewed: AL → AL_EXCEEDS_BALANCE, MC from an
  * intern → INTERN_MC_NOT_PAID, NPL over 4 days → NPL_CAP_EXCEEDED; anything else succeeds.
+ *
+ * Probation and CCP (16 Dec 2026): Team → Daniel Tan (e2) is on probation, Priya Nair (e3) has a decision due and
+ * is on the CCP; Pass / Fail and the CCP switch change the mock's state until the app restarts (admin only, 403
+ * otherwise). To preview a person on probation applying for leave (staff preview):
+ *   adb shell run-as com.tertiaryinfotech.hrportal sh -c 'touch files/on_probation'
+ * My Profile then says "On probation", Apply leave shows the notice, and `POST /api/leave` answers
+ * `convertedToNpl` + `onProbation` + `notice` instead of the coded refusals. Without the file a staff profile
+ * shows "Probation passed" and the CCP.
  */
 object MockApi {
     fun install(builder: OkHttpClient.Builder, context: Context) {
@@ -39,8 +47,18 @@ object MockApi {
                 }
                 Log.i("MockApi", "${request.method} $path $body")
             }
-            val leaveError = if (request.method == "POST" && path == "/api/leave") leaveRefusal(body.orEmpty(), role) else null
-            val json = leaveError ?: if (path == "/api/public/app-version") appVersion(context) else respond(path, request.method, role, request.url.queryParameter("view")) { request.url.queryParameter(it) }
+            val onProbation = role == "staff" && File(context.filesDir, "on_probation").exists()
+            // Probation: the server files the request as No Pay Leave and says so (No Pay Leave and Off In Lieu stay as they are).
+            val probationLeave = request.method == "POST" && path == "/api/leave" && onProbation &&
+                "\"lt-npl\"" !in body.orEmpty() && "\"lt-ot\"" !in body.orEmpty()
+            val leaveError = if (request.method == "POST" && path == "/api/leave" && !probationLeave) leaveRefusal(body.orEmpty(), role) else null
+            val probation = PROBATION_PATH.matchEntire(path)?.let { probationCall(it.groupValues[1], request.method, body.orEmpty(), role) }
+            if (probation != null) {
+                return@Interceptor Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                    .code(probation.first).message(if (probation.first == 200) "OK" else "Error")
+                    .body(probation.second.toResponseBody("application/json".toMediaType())).build()
+            }
+            val json = leaveError ?: if (probationLeave) PROBATION_LEAVE else if (path == "/api/mobile/profile") profile(role, onProbation) else if (path == "/api/public/app-version") appVersion(context) else respond(path, request.method, role, request.url.queryParameter("view")) { request.url.queryParameter(it) }
             val code = when {
                 leaveError != null -> 400
                 path == "/api/mobile/employees" && role != "admin" -> 403
@@ -86,10 +104,15 @@ object MockApi {
         path == "/api/mobile/sops" -> SOPS
         path == "/api/mobile/employees" -> EMPLOYEES.replace("ISADMIN", (role == "admin").toString())
             .let { if (role == "admin") it else it.replace(Regex(",\"intern\":(true|false)"), "") }
+            // Probation and CCP go to admins only (null otherwise), from the same state the person page changes.
+            .replace(Regex("PROBATION_(e\\d+)")) { m ->
+                if (role == "admin") "\"probation\":${probationJson(m.groupValues[1])},\"ccp\":${ccpJson(m.groupValues[1])}"
+                else "\"probation\":null,\"ccp\":null"
+            }
         // Team → person "Month for pay" (web 26 Nov 2026); Amanda Halim (e5) is the intern case.
         path.startsWith("/api/mobile/employees/") && path.endsWith("/pay-month") -> payMonth(path, query("month"))
         path.startsWith("/api/mobile/employees/") -> RECORDS
-        path == "/api/mobile/profile" -> profile(role)
+        path == "/api/mobile/profile" -> profile(role, false)
         path == "/api/mobile/attendance" -> ATTENDANCE
         path == "/api/mobile/attendance/history" -> HISTORY
         path == "/api/mobile/attendance/summary" -> ATTENDANCE_SUMMARY
@@ -131,6 +154,79 @@ object MockApi {
             ""","noPayLeave":${if (intern) 11 else 12},"noPayLeaveCap":14,"mc":${if (intern) "null" else "9"},"offInLieu":${if (intern) "null" else "1"}}}"""
     }
 
+    // MARK: - Probation and CCP (web 16 Dec 2026)
+
+    private val PROBATION_PATH = Regex("/api/employees/([^/]+)/probation")
+
+    /** What `POST /api/leave` answers for someone on probation: the request, filed as No Pay Leave. */
+    private const val PROBATION_LEAVE = """{"id":"lr-new","status":"PENDING","convertedToNpl":true,"onProbation":true,
+        "notice":"You are on probation, so there is no paid leave or paid MC yet. This request is filed as No Pay Leave."}"""
+
+    private const val UNPAID_RULE = "No paid leave and no paid MC during probation: every leave and MC is No Pay Leave."
+
+    /** One person's mock probation: [phase] as the server names it; interns and the signed-in admin have none. */
+    private class MockProbation(var phase: String, val start: String?, val end: String?, var ccp: Boolean, val name: String, var status: String = "ACTIVE")
+
+    private val probationState = mutableMapOf(
+        "e1" to MockProbation("PASSED", "2024-03-01", "2024-05-31", true, "Sarah Lim"),
+        "e2" to MockProbation("ON_PROBATION", "2026-10-07", "2027-01-06", false, "Daniel Tan"),
+        "e3" to MockProbation("REVIEW_DUE", "2026-09-01", "2026-11-30", true, "Priya Nair Binte Abdul Rahman Krishnamurthy"),
+        "e5" to MockProbation("NONE", null, null, false, "Amanda Halim"),
+        "e6" to MockProbation("NONE", null, null, false, "Kenneth Wang"),
+    )
+
+    private fun q(s: String?) = if (s == null) "null" else "\"$s\""
+
+    private fun probationJson(id: String): String {
+        val p = probationState[id] ?: return "null"
+        val applies = p.phase != "NONE"
+        val (label, detail) = when (p.phase) {
+            "ON_PROBATION" -> "On probation" to "On probation 7 Oct 2026 to 6 Jan 2027 (22 days left). $UNPAID_RULE"
+            "REVIEW_DUE" -> "Probation ended: decision due" to "Probation ended on 30 Nov 2026. Waiting for a director to pass or fail it. $UNPAID_RULE"
+            "PASSED" -> "Probation passed" to "Probation passed."
+            "FAILED" -> "Probation failed" to "Probation failed. The account is terminated."
+            else -> "No probation" to "Interns have no probation period."
+        }
+        val open = p.phase == "ON_PROBATION" || p.phase == "REVIEW_DUE"
+        val decided = p.phase == "PASSED" || p.phase == "FAILED"
+        return """{"applies":$applies,"phase":"${p.phase}","restricted":$open,"start":${q(p.start)},"end":${q(p.end)},""" +
+            """"daysLeft":${if (p.phase == "ON_PROBATION") 22 else 0},"label":"$label","detail":"$detail",""" +
+            """"decidedAt":${if (decided) "\"2026-12-16T02:00:00.000Z\"" else "null"},"decidedBy":${if (decided) "\"Alfred Ang\"" else "null"},"canDecide":$open}"""
+    }
+
+    private fun ccpJson(id: String): String {
+        val p = probationState[id] ?: return "null"
+        if (!p.ccp) return """{"ccp":false,"phase":"NONE","start":null,"end":null,"label":"Not on CCP","detail":"Not on the Career Conversion Programme."}"""
+        // One year from the start date; Sarah Lim's (2024) is over.
+        val start = p.start ?: "2026-09-01"
+        val end = java.time.LocalDate.parse(start).plusYears(1).minusDays(1).toString()
+        val over = end < "2026-12-16"
+        return """{"ccp":true,"phase":"${if (over) "OVER" else "ACTIVE"}","start":"$start","end":"$end","label":"${if (over) "CCP (over)" else "CCP"}",""" +
+            """"detail":"Career Conversion Programme: $start to $end.${if (over) " The CCP period is over." else ""}"}"""
+    }
+
+    /** GET (admin, or the person: e1), POST `{action}` and PATCH `{ccp}` (admin only), as the real route answers. */
+    private fun probationCall(id: String, method: String, body: String, role: String): Pair<Int, String> {
+        val p = probationState[id] ?: return 404 to """{"error":"Employee not found"}"""
+        val admin = role == "admin"
+        when (method) {
+            "GET" -> if (!admin && id != "e1") return 403 to """{"error":"Forbidden"}"""
+            "POST" -> {
+                if (!admin) return 403 to """{"error":"Only an admin can pass or fail a probation."}"""
+                if (p.phase != "ON_PROBATION" && p.phase != "REVIEW_DUE")
+                    return 400 to """{"error":"There is no probation to decide for this person.","code":"NOTHING_TO_DECIDE"}"""
+                if ("\"fail\"" in body) { p.phase = "FAILED"; p.status = "TERMINATED" } else p.phase = "PASSED"
+            }
+            "PATCH" -> {
+                if (!admin) return 403 to """{"error":"Only an admin can change probation or CCP."}"""
+                p.ccp = Regex("\"ccp\":\\s*true").containsMatchIn(body)
+            }
+            else -> return 404 to """{"error":"Not mocked"}"""
+        }
+        return 200 to """{"employeeId":"$id","name":"${p.name}","status":"${p.status}","startDate":${p.start?.let { "\"${it}T00:00:00.000Z\"" } ?: "null"},""" +
+            """"probation":${probationJson(id)},"ccp":${ccpJson(id)}}"""
+    }
+
     private const val NPL_STATUS = "{\"cap\":7,\"used\":1,\"pending\":2,\"remaining\":4}"
 
     /** The real server's coded refusals, keyed off the mock leave type ids. */
@@ -170,11 +266,28 @@ object MockApi {
         "financeKpis":${if (role == "accountant" || (role == "admin" && view == "accountant")) FINANCE else "null"},
         "trainerKpis":${if (role == "admin") "{\"total\":5,\"aclp\":3,\"nonAclp\":2}" else "null"}}"""
 
-    private fun profile(role: String) = """{"employee":{"id":"e1","employeeId":"E0007","name":"Sarah Lim","email":"sarah.lim@example.com",
+    /** Staff: probation passed and on the CCP, or on probation with `files/on_probation`. Interns and the admin: none. */
+    private fun profileProbation(role: String, onProbation: Boolean): String = when {
+        role == "staff" && onProbation ->
+            """"probation":{"applies":true,"phase":"ON_PROBATION","restricted":true,"start":"2026-10-07","end":"2027-01-06","daysLeft":22,
+               "label":"On probation","detail":"On probation 7 Oct 2026 to 6 Jan 2027 (22 days left). $UNPAID_RULE","decidedAt":null,"decidedBy":null,"canDecide":true},
+               "ccp":{"ccp":false,"phase":"NONE","start":null,"end":null,"label":"Not on CCP","detail":"Not on the Career Conversion Programme."}"""
+        role == "staff" ->
+            """"probation":{"applies":true,"phase":"PASSED","restricted":false,"start":"2024-03-01","end":"2024-05-31","daysLeft":0,
+               "label":"Probation passed","detail":"Probation 1 Mar 2024 to 31 May 2024: passed.","decidedAt":"2024-06-03T02:00:00.000Z","decidedBy":"Alfred Ang","canDecide":false},
+               "ccp":{"ccp":true,"phase":"ACTIVE","start":"2026-03-01","end":"2027-02-28","label":"CCP","detail":"Career Conversion Programme: 1 Mar 2026 to 28 Feb 2027."}"""
+        else ->
+            """"probation":{"applies":false,"phase":"${if (role == "intern") "NONE" else "EXEMPT"}","restricted":false,"start":null,"end":null,"daysLeft":0,
+               "label":"No probation","detail":"${if (role == "intern") "Interns" else "Directors"} have no probation period.","decidedAt":null,"decidedBy":null,"canDecide":false},
+               "ccp":{"ccp":false,"phase":"NONE","start":null,"end":null,"label":"Not on CCP","detail":"Not on the Career Conversion Programme."}"""
+    }
+
+    private fun profile(role: String, onProbation: Boolean) = """{"employee":{"id":"e1","employeeId":"E0007","name":"Sarah Lim","email":"sarah.lim@example.com",
         "phone":"+65 9123 4567","position":"Training Executive","department":"Operations","employmentType":"FULL_TIME",
         "nationality":"SINGAPOREAN","gender":"FEMALE","educationLevel":"DEGREE","dateOfBirth":null,"startDate":"2024-03-01",
         "status":"ACTIVE","roles":["${role.uppercase()}"],"role":"${role.uppercase()}",
-        "workdays":${if (role == "intern") "[1,2,3]" else "[1,2,3,4,5]"},"officeHours":"9am to 6pm"}}"""
+        "workdays":${if (role == "intern") "[1,2,3]" else "[1,2,3,4,5]"},"officeHours":"9am to 6pm",
+        ${profileProbation(role, onProbation)}}}"""
 
     private const val LEAVE = """{
       "balances":[
@@ -233,11 +346,11 @@ object MockApi {
       "claims":[{"id":"c1","employee":"Amanda Halim","category":"Travel","description":"Grab to venue for the Python class at Woods Square","amount":18.4,"expenseDate":"2026-11-03","createdAt":"2026-11-04T01:00:00.000Z"}]}"""
 
     private const val EMPLOYEES = """{"isAdmin":ISADMIN,"employees":[
-        {"id":"e1","employeeId":"E0007","name":"Sarah Lim","position":"Training Executive","department":"Operations","email":"sarah.lim@example.com","phone":"+65 9123 4567","employmentType":"FULL_TIME","intern":false},
-        {"id":"e2","employeeId":"E0012","name":"Daniel Tan","position":"Developer","department":"Technology","email":"daniel.tan@example.com","employmentType":"PART_TIME","intern":false},
-        {"id":"e3","employeeId":"E0015","name":"Priya Nair Binte Abdul Rahman Krishnamurthy","position":"Course Consultant","department":null,"email":"priya.nair@example.com","employmentType":"CONTRACT","intern":false},
-        {"id":"e5","employeeId":"I0002","name":"Amanda Halim","position":"Intern","department":"Technology","email":"amanda.halim@example.com","employmentType":"INTERN","intern":true},
-        {"id":"e6","employeeId":"I0012","name":"Kenneth Wang","position":"Intern","department":"Operations","email":"kenneth.wang@example.com","employmentType":"INTERN","intern":true}]}"""
+        {"id":"e1","employeeId":"E0007","name":"Sarah Lim","position":"Training Executive","department":"Operations","email":"sarah.lim@example.com","phone":"+65 9123 4567","employmentType":"FULL_TIME","intern":false,PROBATION_e1},
+        {"id":"e2","employeeId":"E0012","name":"Daniel Tan","position":"Developer","department":"Technology","email":"daniel.tan@example.com","employmentType":"PART_TIME","intern":false,PROBATION_e2},
+        {"id":"e3","employeeId":"E0015","name":"Priya Nair Binte Abdul Rahman Krishnamurthy","position":"Course Consultant","department":null,"email":"priya.nair@example.com","employmentType":"CONTRACT","intern":false,PROBATION_e3},
+        {"id":"e5","employeeId":"I0002","name":"Amanda Halim","position":"Intern","department":"Technology","email":"amanda.halim@example.com","employmentType":"INTERN","intern":true,PROBATION_e5},
+        {"id":"e6","employeeId":"I0012","name":"Kenneth Wang","position":"Intern","department":"Operations","email":"kenneth.wang@example.com","employmentType":"INTERN","intern":true,PROBATION_e6}]}"""
 
     private const val RECORDS = """{"employee":{"id":"e2","employeeCode":"E0012","name":"Daniel Tan","position":"Developer","department":"Technology","employmentType":"FULL_TIME"},
       "attendance":{"days":[{"id":"d1","date":"2026-11-05","clockIn":"2026-11-05T01:05:00.000Z","clockOut":"2026-11-05T10:02:00.000Z","hours":8.95}],"totalHours":8.95,"daysWorked":1},

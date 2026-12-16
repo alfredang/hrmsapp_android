@@ -199,7 +199,13 @@ data class Employee(
     val startDate: String? = null,
     /** Approvers only: true for an intern. Null for everyone else and from an older server. */
     val intern: Boolean? = null,
+    /** Probation and CCP (web 16 Dec 2026): admins only, null for everyone else and from an older server. */
+    val probation: Probation? = null,
+    val ccp: Ccp? = null,
 ) {
+    /** "On probation" / "Probation ended" / "CCP" tags for the Team row. */
+    val tags: List<TeamTag> get() = teamTags(probation, ccp)
+
     /** "Full time" / "Part time" / "Contract" / "Intern" (approvers only; null when not sent). iOS `employmentLabel`. */
     val employmentLabel: String?
         get() = when (employmentType?.uppercase()) {
@@ -531,6 +537,9 @@ data class EmployeeProfile(
     val offDays: List<String>? = null,
     /** 1.16: "9am to 6pm". */
     val officeHours: String? = null,
+    /** Probation and CCP (web 16 Dec 2026). Null on an older server: no section. */
+    val probation: Probation? = null,
+    val ccp: Ccp? = null,
 )
 
 // MARK: - Notifications (/api/notifications)

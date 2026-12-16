@@ -92,6 +92,15 @@ fun ProfileScreen(nav: NavController) {
                         Detail("Employment", cap(e.employmentType), last = true)
                     }
                 }
+                // Probation and CCP (Alfred, 16 Dec 2026). Nothing for interns, directors or an older server.
+                e.probation?.takeIf { it.shown }?.let { p ->
+                    item { Spacer18() }
+                    item { Card { ProbationBlock(p) } }
+                }
+                e.ccp?.takeIf { it.ccp }?.let { c ->
+                    item { Spacer18() }
+                    item { Card { CcpBlock(c) } }
+                }
                 if (WorkScheduleRows.shown(e)) {
                     item { Spacer18() }
                     item { WorkScheduleCard(e) }

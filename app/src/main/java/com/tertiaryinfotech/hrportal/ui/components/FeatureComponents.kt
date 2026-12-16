@@ -94,6 +94,12 @@ fun StatusPill(status: String) {
         "REJECTED", "CANCELLED", "TERMINATED", "RESIGNED", "EXPIRED" -> Brand.Red
         else -> Brand.Accent
     }
+    StatusPill(statusLabel(status), color)
+}
+
+/** The same pill with its own [label] and [color] (probation and CCP, whose label comes from the server). */
+@Composable
+fun StatusPill(label: String, color: Color) {
     Box(
         modifier = Modifier
             .clip(CircleShape)
@@ -101,8 +107,16 @@ fun StatusPill(status: String) {
             .border(1.dp, color.copy(alpha = 0.35f), CircleShape)
             .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
-        Text(statusLabel(status), color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     }
+}
+
+/** The pill colour of a probation / CCP tone. */
+fun toneColor(tone: com.tertiaryinfotech.hrportal.data.ProbationTone): Color = when (tone) {
+    com.tertiaryinfotech.hrportal.data.ProbationTone.AMBER -> Brand.Amber
+    com.tertiaryinfotech.hrportal.data.ProbationTone.RED -> Brand.Red
+    com.tertiaryinfotech.hrportal.data.ProbationTone.GREEN -> Brand.Green
+    com.tertiaryinfotech.hrportal.data.ProbationTone.BLUE -> Brand.Accent
 }
 
 /** "PENDING" to "Pending", "ON_LEAVE" to "On Leave". */

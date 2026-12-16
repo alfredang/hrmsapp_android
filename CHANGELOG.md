@@ -4,6 +4,31 @@ All notable changes to Tertiary HRMS (Android) are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com); the app adheres to
 [Semantic Versioning](https://semver.org).
 
+## [1.33] — 2026-12-16 (versionCode 54)
+
+Server: web probation and CCP change of 16 Dec 2026 (`probation` / `ccp` on `/api/mobile/profile` and `/api/mobile/employees`; `GET/POST/PATCH /api/employees/{id}/probation`; `convertedToNpl` / `onProbation` / `notice` on `POST /api/leave`). Only the three bullets under Added start a line with "- " (they are the Play notes, 306 characters with the markers); keep the detail below as paragraphs.
+
+### Added
+- My Profile shows your probation status and dates, and the Career Conversion Programme (CCP) if you are on it.
+- On probation, leave and MC are filed as No Pay Leave; Apply leave says so.
+- Admins: Team shows who is on probation or on the CCP, and a person's page can pass or fail probation and tick CCP.
+
+### Detail
+Alfred, 16 Dec 2026: staff have a probation period (default 3 months; not interns, not the two directors) and can be ticked as on the CCP (one year). The server sends the phase, dates, label and sentence; the app only shows them (`data/Probation.kt`, `ui/screens/ProbationViews.kt`). Every new field is nullable or defaulted, so an older server shows nothing new.
+
+**My Profile**: a Probation section (status pill: amber on probation / not started, red when a decision is due or it failed, green once passed; start, end and the sentence) when `probation.applies` and the phase is not NONE / EXEMPT, and a Career Conversion Programme section when `ccp.ccp`.
+
+**Team** (admins): "On probation" (ON_PROBATION, NOT_STARTED), "Probation ended" (REVIEW_DUE) and "CCP" (ACTIVE, NOT_STARTED) tags on a person's row (`Employee.tags`).
+
+**Team → a person**: a "Probation and CCP" card above Month for pay. Admins (primary role ADMIN, `LeaveRules.isAdmin`) get Pass probation / Fail probation while `canDecide`, and a CCP switch. Fail asks first: it terminates the account and the person can no longer sign in. The card refreshes from the server's answer and shows its `error` when refused. Hidden for interns and directors not on CCP, for HR / managers (server 403) and on an older server (404).
+
+**Apply leave**: a notice while `probation.restricted` ("… This request will be filed as No Pay Leave."), and the server's `notice` in the "Request submitted" dialog (`ApplyLeaveResult`; `HrmsApi.applyLeave` now returns it).
+
+Debug `MockApi`: probation and CCP on the profile and the roster, the `/api/employees/{id}/probation` routes (state kept until restart), and `files/on_probation` to preview a person on probation applying for leave. Tests: `ProbationTest` (14).
+
+### Play submission
+- 16 Dec 2026: production track, corporate account (sales@tertiarycourses.com.sg, developer 6132721113732535566; the service account is listed there and refused on the personal account). `scripts/play_release.py --track production` (new: bundle + notes from this entry, listing untouched): validated, committed, read back `production completed ['54'] 1.33 (54)`. Web 758e5a7 live on production first; demo login and `probation` / `ccp` on `/api/mobile/profile` checked. 135 unit tests; the new screens seen on the `HRMS_QA` emulator in the debug preview (admin and staff on probation).
+
 ## [1.32] — 2026-12-02 (versionCode 53)
 
 Server: web 5d96bbc (`balances` on `/api/mobile/employees/{id}/pay-month`).

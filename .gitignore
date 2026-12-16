@@ -43,3 +43,4 @@ app/google-services.json
 # Release artefacts (built locally, uploaded to Play; never pushed)
 *.aab
 *.apk
+__pycache__/

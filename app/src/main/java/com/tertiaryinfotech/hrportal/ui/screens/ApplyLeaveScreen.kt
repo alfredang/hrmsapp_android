@@ -56,7 +56,9 @@ import com.tertiaryinfotech.hrportal.ui.components.AsyncListScreen
 import com.tertiaryinfotech.hrportal.ui.components.AttachmentSection
 import com.tertiaryinfotech.hrportal.ui.components.PickedAttachment
 import com.tertiaryinfotech.hrportal.ui.components.PremierButton
+import com.tertiaryinfotech.hrportal.ui.components.BannerKind
 import com.tertiaryinfotech.hrportal.ui.components.StatusBanner
+import com.tertiaryinfotech.hrportal.data.ProbationText
 import com.tertiaryinfotech.hrportal.ui.components.encodeAttachment
 import com.tertiaryinfotech.hrportal.ui.theme.Brand
 import com.tertiaryinfotech.hrportal.ui.theme.Spacing
@@ -72,6 +74,17 @@ import kotlin.math.min
 /** Apply-for-leave form (iOS `ApplyLeaveView`), a normal destination inside the app shell. */
 @Composable
 fun ApplyLeaveScreen(nav: NavController, initialTypeCode: String?, isIntern: Boolean = false) {
+    // On probation there is no paid leave or paid MC: the server files every request as No Pay Leave (Alfred,
+    // 16 Dec 2026). The form says so up front. An older server sends no `probation`, and a failed read shows nothing.
+    var onProbation by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        try {
+            onProbation = HrmsApi.profile().employee?.probation?.restricted == true
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
+    }
     AsyncListScreen(fetch = { HrmsApi.leave() }) { data ->
         item {
             ApplyLeaveForm(
@@ -79,6 +92,7 @@ fun ApplyLeaveScreen(nav: NavController, initialTypeCode: String?, isIntern: Boo
                 balances = data.balances,
                 initialTypeCode = initialTypeCode,
                 isIntern = isIntern,
+                onProbation = onProbation,
                 onApplied = {
                     nav.previousBackStackEntry?.savedStateHandle?.set("leave_applied", true)
                     nav.popBackStack()
@@ -101,6 +115,7 @@ private fun ApplyLeaveForm(
     balances: List<LeaveBalance>,
     initialTypeCode: String? = null,
     isIntern: Boolean = false,
+    onProbation: Boolean = false,
     onApplied: () -> Unit,
 ) {
     val nplTypeId = remember(types) { LeaveRules.typeIdFor(types, LeaveErrors.NPL_CODE) }
@@ -133,6 +148,8 @@ private fun ApplyLeaveForm(
     var holidays by remember { mutableStateOf<Set<String>>(emptySet()) }
     var submitting by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    // The server's notice when it filed the request as No Pay Leave because of probation.
+    var filedNotice by remember { mutableStateOf<String?>(null) }
     var done by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -253,9 +270,10 @@ private fun ApplyLeaveForm(
                     doc = uploaded.url to uploaded.fileName
                     uploadedDoc = doc
                 }
-                HrmsApi.applyLeave(
+                val result = HrmsApi.applyLeave(
                     asTypeId, s, e, dt, hp, sendReason, doc?.first, doc?.second, otDays, advance,
                 )
+                filedNotice = result.message
                 submitting = false; done = true
             } catch (ex: LeaveRejectedException) {
                 submitting = false
@@ -279,6 +297,7 @@ private fun ApplyLeaveForm(
 
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
         error?.let { StatusBanner(isError = true, text = it) }
+        if (onProbation) StatusBanner(BannerKind.Info, ProbationText.BEFORE_SUBMIT, icon = Icons.Filled.Info)
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FieldLabel("Leave type")
@@ -495,7 +514,12 @@ private fun ApplyLeaveForm(
             onDismissRequest = onApplied,
             confirmButton = { TextButton(onClick = onApplied) { Text("Done") } },
             title = { Text("Request submitted") },
-            text = { Text("Your leave request was submitted for approval.") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Your leave request was submitted for approval.")
+                    filedNotice?.let { Text(it, fontWeight = FontWeight.SemiBold) }
+                }
+            },
         )
     }
 }
