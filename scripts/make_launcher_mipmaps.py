@@ -1,10 +1,9 @@
 """Writes the launcher mipmaps and the Play icon from the TIA HRMS brand icon (v1.10).
 
 Usage: python3 scripts/make_launcher_mipmaps.py <fg-1024.png> [icon-1024.png]
-  fg-1024.png   glyph-only transparent foreground from scripts/make_adaptive_foreground.swift
+  fg-1024.png   lettering only, transparent: swift scripts/make_app_icon.swift fg-1024.png 1024 --foreground
   icon-1024.png the iOS AppIcon master (default ~/projects/tertiary/tia-hrms-brand/icon-1024.png)
-Outputs per density: ic_launcher_foreground, ic_launcher_monochrome (white glyph, check punched
-out), legacy rounded-square ic_launcher and circular ic_launcher_round; plus
+Outputs per density: ic_launcher_foreground, ic_launcher_monochrome (white lettering), legacy rounded-square ic_launcher and circular ic_launcher_round; plus
 store/play_store_icon_512.png. The background is the vector drawable/ic_launcher_background.xml.
 """
 import os

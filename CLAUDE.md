@@ -28,9 +28,10 @@ web app's dark: page `#030712`, cards and bars `#111827`, text `#F9FAFB` / `#9CA
 in dark), never `Brand.Premier`. Gold-400 `#F5B83D` is the single sparing warm accent, always a fill with
 `Brand.Navy` text. No dynamic colour. The Android 12+ launch splash follows the device, not the in-app
 choice (`values-night-v31/themes.xml`). Fixed-white surfaces stay white on purpose: the Google button and
-the payslip PDF page. The iOS app is still the source of truth for structure. The launcher icon is the iOS AppIcon (`tia-hrms-brand/icon-1024.png`); the adaptive
-foreground is rendered glyph-only from `make_app_icon.swift`. Never bring back the old
-purple/indigo "HR" icon.
+the payslip PDF page. The iOS app is still the source of truth for structure. The launcher icon is the iOS AppIcon (`tia-hrms-brand/icon-1024.png`): since 1.34
+(Alfred, 26 Dec 2026) "TIA" over "HRMS" on the deep-blue gradient, the same design as the TIA LMS app. The adaptive
+foreground is the lettering only (`scripts/make_app_icon.swift fg.png 1024 --foreground`, then
+`scripts/make_launcher_mipmaps.py fg.png`). Never bring back the people-and-check icon or the old purple/indigo "HR" icon.
 
 **Neat, interactive lists (Nov 2026).** Admin lists of leave, MC, time off and claims use
 `ui/components/RecordTable.kt`: one line per record in a fixed column order (name, status, type,

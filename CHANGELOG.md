@@ -4,6 +4,17 @@ All notable changes to Tertiary HRMS (Android) are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com); the app adheres to
 [Semantic Versioning](https://semver.org).
 
+## [1.34] — 2026-12-26 (versionCode 55)
+
+### Changed
+- New app icon, matching the TIA LMS app.
+
+### Detail
+Alfred, 26 Dec 2026: white "TIA" over "HRMS" on the deep-blue gradient #0D3E91 to #0A2D6F, the design of the TIA LMS app icon, on the launcher (adaptive, round, themed), the Play icon and the feature graphic. Generator `scripts/make_app_icon.swift` (shared with iOS) replaces `make_adaptive_foreground.swift`. The app name stays TIA HRMS. Mirrors iOS 1.28.
+
+### Play submission
+- 26 Dec 2026: production track, corporate account (sales@tertiarycourses.com.sg, developer 6132721113732535566; the service account is listed there and refused on the personal account). `scripts/play_release.py --track production`: validated, committed, read back `production completed ['55'] 1.34 (55)`. The Play icon and feature graphic were replaced through the API (SHA-256 read back equal to `store/`). 135 unit tests; launcher icon and launch checked on the `HRMS_QA` emulator.
+
 ## [1.33] — 2026-12-16 (versionCode 54)
 
 Server: web probation and CCP change of 16 Dec 2026 (`probation` / `ccp` on `/api/mobile/profile` and `/api/mobile/employees`; `GET/POST/PATCH /api/employees/{id}/probation`; `convertedToNpl` / `onProbation` / `notice` on `POST /api/leave`). Only the three bullets under Added start a line with "- " (they are the Play notes, 306 characters with the markers); keep the detail below as paragraphs.
