@@ -273,6 +273,8 @@ Delete the file to go back to the real backend.
   (without it `./gradlew -q` fails silently).
 
 ## 1.18 = iOS 1.20 parity (Alfred, 22 Nov 2026)
+- **My Employment and Job Responsibilities** (1.35, Alfred, 26 Dec 2026): `ui/screens/EmploymentViews.kt`, `data/Employment.kt`,
+  before Quick actions on every Home but the admin's, from `employment` on `/api/mobile/summary`; also on My Profile.
 - **Role Homes** (`DashboardScreen`), from `auth.shown` (`ShownRole`, View As aware): must clock in → `HomeClockCard` first;
   not admin / not accountant → `BalanceCard` (AL / MC left + Apply), "My leave this year", OT / Expenses YTD; admin →
   Overview (active staff / interns from `/api/mobile/employees` via `Directory.split`, Pending = `PendingApprovals.total`)

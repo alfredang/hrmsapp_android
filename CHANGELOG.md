@@ -4,6 +4,21 @@ All notable changes to Tertiary HRMS (Android) are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com); the app adheres to
 [Semantic Versioning](https://semver.org).
 
+## [1.35] — 2026-12-26 (versionCode 56)
+
+Server: web 2860b12 (`employment` on `/api/mobile/summary`; `managers`, `jobResponsibilities` on `/api/mobile/profile`).
+
+### Added
+- Home shows your employment details: employee ID, start date, employment type, department and manager.
+- Home and My Profile show your job responsibilities.
+- My Profile shows your manager.
+
+### Detail
+Alfred, 26 Dec 2026 (web parity): the My Employment and Job Responsibilities cards sit after the balances (or the finance rows for accountants) and before Quick actions, for staff, interns, accountants and an approver's View As previews, never on the admin Home. "Position" on My Profile is now "Job title". Read only: an admin edits them on the web. Every new field is optional, so an older server shows no card. `data/Employment.kt`, `ui/screens/EmploymentViews.kt`; tests `EmploymentTest`. Mirrors iOS 1.28 (63).
+
+### Play submission
+- 26 Dec 2026: production track, corporate account (sales@tertiarycourses.com.sg, developer 6132721113732535566; the service account is listed there and refused on the personal account). `scripts/play_release.py --track production`: validated, committed, read back `production completed ['56'] 1.35 (56)`. 138 unit tests; staff Home and My Profile, admin, intern and accountant Homes checked on the `HRMS_QA` emulator (debug build, mock data).
+
 ## [1.34] — 2026-12-26 (versionCode 55)
 
 ### Changed

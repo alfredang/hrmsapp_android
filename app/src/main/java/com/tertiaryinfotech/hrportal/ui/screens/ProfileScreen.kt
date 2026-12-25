@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.tertiaryinfotech.hrportal.data.EmployeeProfile
 import com.tertiaryinfotech.hrportal.data.HrmsApi
+import com.tertiaryinfotech.hrportal.data.MyEmployment
 import com.tertiaryinfotech.hrportal.data.WorkWeek
 import com.tertiaryinfotech.hrportal.ui.components.AsyncListScreen
 import com.tertiaryinfotech.hrportal.ui.components.Card
@@ -87,8 +88,9 @@ fun ProfileScreen(nav: NavController) {
                         Detail("Employee ID", e.employeeId)
                         Detail("Email", e.email)
                         Detail("Phone", e.phone ?: "\u2014")
-                        Detail("Position", e.position ?: "\u2014")
+                        Detail("Job title", e.position ?: "\u2014")
                         Detail("Department", e.department ?: "\u2014")
+                        e.managers?.takeIf { it.isNotEmpty() }?.let { Detail(MyEmployment.managerLabel(it), it.joinToString(", ")) }
                         Detail("Employment", cap(e.employmentType), last = true)
                     }
                 }
@@ -100,6 +102,10 @@ fun ProfileScreen(nav: NavController) {
                 e.ccp?.takeIf { it.ccp }?.let { c ->
                     item { Spacer18() }
                     item { Card { CcpBlock(c) } }
+                }
+                e.jobResponsibilities?.takeIf { it.isNotEmpty() }?.let { duties ->
+                    item { Spacer18() }
+                    item { JobResponsibilitiesCard(title = null, items = duties) }
                 }
                 if (WorkScheduleRows.shown(e)) {
                     item { Spacer18() }
@@ -171,7 +177,7 @@ internal object WorkScheduleRows {
     fun of(e: EmployeeProfile): List<Pair<String, String>> {
         val (working, off) = WorkWeek.of(e)
         return listOf(
-            "Title" to (e.position?.takeIf { it.isNotBlank() } ?: "\u2014"),
+            "Job title" to (e.position?.takeIf { it.isNotBlank() } ?: "\u2014"),
             "Department" to (e.department?.takeIf { it.isNotBlank() } ?: "\u2014"),
             "Working hours" to (e.officeHours?.takeIf { it.isNotBlank() } ?: "9am to 6pm"),
             "Working days" to working.joinToString(", ").ifEmpty { "None" },
@@ -253,7 +259,7 @@ private fun ActionButton(title: String, icon: ImageVector, modifier: Modifier, o
 }
 
 @Composable
-private fun Detail(label: String, value: String, last: Boolean = false) {
+internal fun Detail(label: String, value: String, last: Boolean = false) {
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 11.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(label, color = Brand.TextSecondary, fontSize = 15.sp)
         Text(

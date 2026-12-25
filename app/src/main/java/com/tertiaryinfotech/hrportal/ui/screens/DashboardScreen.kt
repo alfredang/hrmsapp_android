@@ -226,6 +226,17 @@ fun DashboardScreen(auth: AuthViewModel, nav: NavController) {
             }
         }
 
+        // Own employment details and job responsibilities, before Quick actions as on the web dashboard
+        // (Alfred, 26 Dec 2026). Never on the admin Home.
+        if (!admin) {
+            s.employment?.let { e ->
+                item { MyEmploymentCard(e) }
+                item { Spacer18() }
+                item { JobResponsibilitiesCard(title = e.position, items = e.responsibilities.orEmpty()) }
+                item { Spacer18() }
+            }
+        }
+
         // Accountants: finance only, no quick actions (Alfred, 22 Nov 2026).
         if (!accountant) {
             item { SectionTitle("Quick actions") }

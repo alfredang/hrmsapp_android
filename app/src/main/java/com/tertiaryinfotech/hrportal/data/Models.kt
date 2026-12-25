@@ -73,6 +73,8 @@ data class DashboardSummary(
     val financeKpis: FinanceKpis? = null,
     /** 1.16: Trainer Admins only, else null. */
     val trainerKpis: TrainerKpis? = null,
+    /** The person's own employment details (web 26 Dec 2026): staff, interns, accountants and their previews, else null. */
+    val employment: MyEmployment? = null,
 )
 
 /** One tile of [DashboardSummary.leaveSummary]: "MC taken" / "2 days", with an optional hint line. */
@@ -540,6 +542,9 @@ data class EmployeeProfile(
     /** Probation and CCP (web 16 Dec 2026). Null on an older server: no section. */
     val probation: Probation? = null,
     val ccp: Ccp? = null,
+    /** Manager(s) and job responsibilities (web 26 Dec 2026). Null on an older server. */
+    val managers: List<String>? = null,
+    val jobResponsibilities: List<String>? = null,
 )
 
 // MARK: - Notifications (/api/notifications)

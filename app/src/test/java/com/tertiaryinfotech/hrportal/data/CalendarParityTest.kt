@@ -137,7 +137,7 @@ class CalendarParityTest {
         assertTrue(WorkScheduleRows.shown(p))
         assertEquals(
             listOf(
-                "Title" to "Trainer", "Department" to "Operations", "Working hours" to "9am to 6pm",
+                "Job title" to "Trainer", "Department" to "Operations", "Working hours" to "9am to 6pm",
                 "Working days" to "Mon, Tue, Wed", "Off days" to "Thu, Fri, Sat, Sun",
             ),
             WorkScheduleRows.of(p),

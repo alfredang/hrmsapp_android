@@ -264,7 +264,13 @@ object MockApi {
         "leaveSummary":[{"label":"Paid leave taken","value":"5 days"},{"label":"Annual leave balance","value":"6 days"},
           {"label":"MC taken","value":"2 days"},{"label":"No-pay leave taken","value":"1 day","hint":"11 of 14 left"}],
         "financeKpis":${if (role == "accountant" || (role == "admin" && view == "accountant")) FINANCE else "null"},
-        "trainerKpis":${if (role == "admin") "{\"total\":5,\"aclp\":3,\"nonAclp\":2}" else "null"}}"""
+        "trainerKpis":${if (role == "admin") "{\"total\":5,\"aclp\":3,\"nonAclp\":2}" else "null"},
+        "employment":${if (role != "admin" || view in setOf("staff", "intern", "accountant")) EMPLOYMENT else "null"}}"""
+
+    private const val DUTIES = """["Plan and run the monthly class schedule","Prepare course materials and attendance records",
+        "Answer learner questions before and after class"]"""
+    private const val EMPLOYMENT = """{"id":"e1","employeeId":"E0007","startDate":"1 Mar 2024","employmentType":"Full Time",
+        "department":"Operations","managers":["Mei Ling Goh"],"position":"Training Executive","responsibilities":$DUTIES}"""
 
     /** Staff: probation passed and on the CCP, or on probation with `files/on_probation`. Interns and the admin: none. */
     private fun profileProbation(role: String, onProbation: Boolean): String = when {
@@ -286,7 +292,7 @@ object MockApi {
         "phone":"+65 9123 4567","position":"Training Executive","department":"Operations","employmentType":"FULL_TIME",
         "nationality":"SINGAPOREAN","gender":"FEMALE","educationLevel":"DEGREE","dateOfBirth":null,"startDate":"2024-03-01",
         "status":"ACTIVE","roles":["${role.uppercase()}"],"role":"${role.uppercase()}",
-        "workdays":${if (role == "intern") "[1,2,3]" else "[1,2,3,4,5]"},"officeHours":"9am to 6pm",
+        "workdays":${if (role == "intern") "[1,2,3]" else "[1,2,3,4,5]"},"officeHours":"9am to 6pm","managers":["Mei Ling Goh"],"jobResponsibilities":$DUTIES,
         ${profileProbation(role, onProbation)}}}"""
 
     private const val LEAVE = """{
